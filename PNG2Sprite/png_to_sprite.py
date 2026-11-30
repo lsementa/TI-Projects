@@ -4,12 +4,12 @@ import sys
 
 MAX_WIDTH = 4000
 MAX_HEIGHT = 4000
-COLORS = 1          # fewer colors = far fewer rectangles = faster drawing
-REMOVE_HALO = True  # drop near-white anti-alias fringe touching the outside
-HALO_LEVEL = 200    # a pixel is "near-white" if R, G and B are all >= this
-SCALE = 25          # percent to resize every input image by (50 = half size)
-                    # override from the command line: python png_to_sprite.py 50
-SMOOTH_SCALE = False # False = nearest neighbor (crisp pixel art, fewer colors)
+COLORS = 4            # fewer colors = far fewer rectangles = faster drawing
+REMOVE_HALO = True    # drop near-white anti-alias fringe touching the outside
+HALO_LEVEL = 200      # a pixel is "near-white" if R, G and B are all >= this
+SCALE = 100           # percent to resize every input image by (50 = half size)
+                      # override from the command line: python png_to_sprite.py 50
+SMOOTH_SCALE = False  # False = nearest neighbor (crisp pixel art, fewer colors)
                       # True  = smooth/averaged (better for photos, more rects)
 
 # Low-rect mode. Every fill_rect costs ~8 ms on the calculator no matter how
@@ -29,17 +29,29 @@ MAKE_8XV2 = True      # False = one sprites.py with every palette and sprite
                       # True  = a NAME.8xv2 calculator image per PNG, drawn with
                       #         ti_graphics.drawImage("NAME", x, y). File names
                       #         must be 8 characters max. command line: --8xv2
-OPAQUE = True        # .8xv2 only. False = transparent background
+OPAQUE = True         # .8xv2 only. False = transparent background
                       # True  = background filled with OPAQUE_BG, so a moving
                       #         sprite redrawn over itself covers its old frame
                       #         (no erase needed, no flicker on a plain
                       #         background). command line: --opaque
 OPAQUE_BG = 0xFFFFFF  # background color used by OPAQUE
-TRIM = True          # True = crop each image to its visible pixels after
+TRIM = False          # True = crop each image to its visible pixels after
                       #         scaling (no empty margin rows/columns), so an
                       #         opaque sprite's box is exactly the sprite and
                       #         its bottom row can sit right on a ground line.
-                      #         command line: --trim
+                      #         command line: --trim / --no-trim
+PAD = 16              # .8xv2 only. N > 0 = write each image as NAMEP with N
+                      #         columns of OPAQUE_BG added on its trailing
+                      #         side, so a moving sprite paints over its own
+                      #         trail. Turns on .8xv2 and opaque output, and
+                      #         turns TRIM off (frames keep their size) unless
+                      #         --trim is given. command line: --pad 16
+PAD_SIDE = "auto"     # where the padding goes: "left", "right", or "auto" =
+                      #         from the last letter of the file name, ...R
+                      #         (faces right) = left, ...L = right.
+                      #         command line: --pad-side left
+PAD_PLAIN = True      # True = also write the plain copy, so NAMER.png makes
+                      #         both NAMER and NAMERP. command line: --plain
 BYTES = True          # sprites.py only. False = each rectangle packed into an
                       #         int (lists of ints, as before)
                       # True  = each color's rectangles as one bytes literal,
@@ -385,6 +397,20 @@ def grid_to_image(width, height, palette, grid, background=0):
     return [background] + list(palette), pixels
 
 
+def pad_side(name):
+    """Side ("left" / "right") to pad image `name` on, or None if unknown."""
+    if PAD_SIDE != "auto":
+        return PAD_SIDE
+    return {"R": "left", "L": "right"}.get(name[-1:])
+
+
+def pad_grid(width, grid, side):
+    """(width, grid) with PAD empty columns added on `side`."""
+    if side == "left":
+        grid = {(x + PAD, y): c for (x, y), c in grid.items()}
+    return width + PAD, grid
+
+
 def _rgba(c):
     return ((c >> 16) & 255, (c >> 8) & 255, c & 255, 255)
 
@@ -517,10 +543,11 @@ if __name__ == "__main__":
     input_dir = os.path.join(script_dir, "input")
     output_dir = os.path.join(script_dir, "output")
 
-    # Flags: --max-rects N, --fill, --8xv2, --opaque, --trim, --bytes, --png,
-    # --png-zoom N. Everything else is [scale] [files...]
+    # Flags: --max-rects N, --fill, --8xv2, --opaque, --trim, --no-trim,
+    # --pad N, --pad-side SIDE, --plain, --bytes, --png, --png-zoom N. Everything else is [scale] [files...]
     IM8C = MAKE_8XV2
     COMBINED_NAME = "sprites.py"   # all palettes and sprites go in this one file
+    trim_flag = None
     args = []
     argv = sys.argv[1:]
     i = 0
@@ -539,14 +566,30 @@ if __name__ == "__main__":
             SAVE_PREVIEW = True
             i += 2
             continue
-        if a == "--png":
+        if a == "--pad":
+            if i + 1 >= len(argv) or not argv[i + 1].isdigit() or int(argv[i + 1]) < 1:
+                sys.exit("--pad needs a whole number of pixels, e.g. --pad 16")
+            PAD = int(argv[i + 1])
+            i += 2
+            continue
+        if a == "--pad-side":
+            if i + 1 >= len(argv) or argv[i + 1] not in ("auto", "left", "right"):
+                sys.exit("--pad-side needs auto, left or right")
+            PAD_SIDE = argv[i + 1]
+            i += 2
+            continue
+        if a == "--plain":
+            PAD_PLAIN = True
+        elif a == "--png":
             SAVE_PREVIEW = True
         elif a == "--fill":
             FILL_HOLES = True
         elif a == "--opaque":
             OPAQUE = True
         elif a == "--trim":
-            TRIM = True
+            trim_flag = True
+        elif a == "--no-trim":
+            trim_flag = False
         elif a == "--bytes":
             BYTES = True
         elif a in ("--8xv2", "--im8c"):
@@ -555,6 +598,15 @@ if __name__ == "__main__":
             args.append(a)
         i += 1
     sys.argv = sys.argv[:1] + args
+
+    if PAD:
+        IM8C = True
+        OPAQUE = True
+        TRIM = False
+    elif PAD_PLAIN:
+        sys.exit("--plain adds plain copies to padded ones; use it with --pad N")
+    if trim_flag is not None:
+        TRIM = trim_flag
 
     scale = SCALE
     if len(sys.argv) > 1:
@@ -588,32 +640,52 @@ if __name__ == "__main__":
         # The file name becomes the calculator variable name, so check every
         # name before converting anything: at most 8 characters, letters and
         # digits only, starting with a letter.
+        # A padded copy adds a P, which leaves 7 for the file name.
         bad = []
+        max_len = 7 if PAD else 8
+        bases = {os.path.splitext(f)[0].upper() for f in png_files}
         for png_file in png_files:
             base = os.path.splitext(png_file)[0]
-            if len(base) > 8:
-                bad.append(f"  {png_file}: {len(base)} characters (max 8)")
+            if len(base) > max_len:
+                bad.append(f"  {png_file}: {len(base)} characters (max {max_len}"
+                           + (", a P is added)" if PAD else ")"))
             elif not (base.isascii() and base.isalnum() and base[0].isalpha()):
                 bad.append(f"  {png_file}: use only letters and digits, "
                            "starting with a letter")
+            elif PAD and not pad_side(base.upper()):
+                bad.append(f"  {png_file}: name must end in L or R to pick the "
+                           "padding side (or use --pad-side left / right)")
+            elif PAD and PAD_PLAIN and base.upper() + "P" in bases:
+                bad.append(f"  {png_file}: its padded copy would collide with "
+                           f"{base.upper()}P.png")
         if bad:
-            sys.exit("Rename these files before converting to .8xv2:\n" + "\n".join(bad))
+            sys.exit("Fix these files before converting to .8xv2:\n" + "\n".join(bad))
 
+        saved = 0
         for png_file in png_files:
             name = os.path.splitext(png_file)[0].upper()
             w, h, pal, grid = load_grid(os.path.join(input_dir, png_file), scale)
-            pal, pixels = grid_to_image(w, h, pal, grid,
-                                        OPAQUE_BG if OPAQUE else 0)
-            with open(os.path.join(output_dir, name + ".8xv2"), "wb") as f:
-                f.write(im8c_file(name, w, h, pal, pixels,
-                                  transparent=not OPAQUE))
-            if SAVE_PREVIEW:
-                save_preview(os.path.join(preview_dir, name + ".png"),
-                             render_image(w, h, pal, pixels, not OPAQUE),
-                             PREVIEW_ZOOM)
-            print(f"Converted: {png_file} -> {name}.8xv2  ({w} x {h}"
-                  + (", opaque)" if OPAQUE else ")"))
-        print(f"Saved {len(png_files)} image(s) to {output_dir}")
+            outputs = []        # (name, width, grid, note)
+            if not PAD or PAD_PLAIN:
+                outputs.append((name, w, grid, ""))
+            if PAD:
+                side = pad_side(name)
+                outputs.append((name + "P", *pad_grid(w, grid, side),
+                                f", {PAD} px padding on the {side}"))
+            for out, ow, ogrid, note in outputs:
+                opal, pixels = grid_to_image(ow, h, pal, ogrid,
+                                             OPAQUE_BG if OPAQUE else 0)
+                with open(os.path.join(output_dir, out + ".8xv2"), "wb") as f:
+                    f.write(im8c_file(out, ow, h, opal, pixels,
+                                      transparent=not OPAQUE))
+                if SAVE_PREVIEW:
+                    save_preview(os.path.join(preview_dir, out + ".png"),
+                                 render_image(ow, h, opal, pixels, not OPAQUE),
+                                 PREVIEW_ZOOM)
+                print(f"Converted: {png_file} -> {out}.8xv2  ({ow} x {h}"
+                      + (", opaque" if OPAQUE else "") + note + ")")
+                saved += 1
+        print(f"Saved {saved} image(s) to {output_dir}")
         print('On the calculator: from ti_graphics import drawImage; '
               'drawImage("NAME", x, y)')
 

@@ -30,6 +30,10 @@ python png_to_sprite.py 50               # scale every image to 50%
 python png_to_sprite.py 100 cloud.png    # convert only the listed files
 python png_to_sprite.py --8xv2           # write .8xv2 calculator images
 python png_to_sprite.py --8xv2 --opaque  # .8xv2 images with a solid background
+python png_to_sprite.py --pad 16         # padded opaque .8xv2 copies: NAMER.png -> NAMERP
+python png_to_sprite.py --pad 16 --plain # plain copies too: NAMER.png -> NAMER and NAMERP
+python png_to_sprite.py --pad 16 --pad-side left  # choose the side instead of using the name
+python png_to_sprite.py --no-trim        # keep empty margins
 python png_to_sprite.py --bytes          # pack sprite rectangles as bytes literals
 python png_to_sprite.py --max-rects 8    # approximate each sprite with at most 8 rectangles
 python png_to_sprite.py --fill           # fill holes to make a solid silhouette
@@ -42,6 +46,8 @@ python png_to_sprite.py --fill           # fill holes to make a solid silhouette
 **Bytes format** (`BYTES = True`, the default, or `--bytes`). Each color's rectangles are stored as one `bytes` literal, 4 bytes (x, y, w, h) per rectangle, instead of a list of packed integers. `sprites.py` also includes a `draw_sprite(x, y, NAME_palette, NAME_sprites)` helper to draw them. This is about 30% smaller once compiled with Python2Byte and uses far less RAM, since each color is a single object. Images must be 255 x 255 or smaller; set `BYTES = False` for the older list-of-ints format.
 
 **.8xv2 output.** The file name becomes the calculator variable name, so PNG names must be 8 characters or fewer, using only letters and digits and starting with a letter. Send the `.8xv2` files to the calculator with your Python program. Transparent pixels stay transparent, unless you use `--opaque`, which fills the background with `OPAQUE_BG` (white by default). An opaque sprite redrawn over itself covers its old frame, so a sprite moving on a plain background needs no erase and doesn't flicker.
+
+**Padding.** `--pad N` adds N columns of `OPAQUE_BG` on a sprite's trailing side, so it paints over its own trail as it moves. Names ending in `R` (facing right) are padded on the left and names ending in `L` on the right; `--pad-side` overrides this. `P` is added to the output name, so PNG names must be 7 characters or fewer. It turns on `.8xv2` and opaque output, and turns trimming off unless `--trim` is given. `--plain` also writes the unpadded copy.
 
 **Settings.** The constants at the top of the script control the defaults: `COLORS` (number of colors kept, 1 by default), `REMOVE_HALO` / `HALO_LEVEL` (removes near-white anti-aliasing fringe around the edges), `SMOOTH_SCALE` (nearest-neighbor or smooth resizing), `MAKE_8XV2`, `OPAQUE` / `OPAQUE_BG`, `BYTES`, and `MAX_WIDTH` / `MAX_HEIGHT`.
 
