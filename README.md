@@ -198,7 +198,7 @@ Play chess against the calculator, or watch it play itself.
 
 My version of the famous skiing game created by Chris Pirih and released with Microsoft Entertainment Pack 3 for Windows 3.0 in October 1991. Pick a course, dodge trees, rocks, stumps and snowboarders, and watch out for what's waiting past the finish line.
 
-![SkiLibre screenshot](Screenshots/skilibre1.png) ![SkiLibre screenshot2](Screenshots/skilibre2.png)
+![SkiLibre screenshot](Screenshots/skilibre1.png) ![SkiLibre screenshot2](Screenshots/skilibre2.png) ![SkiLibre screenshot3](Screenshots/skilibre3.png)
 
 **Features**
 - Three courses:
