@@ -97,36 +97,6 @@ python build_8mp2.py
 
 ---
 
-### Chess
-
-> `Chess/CHESS.py`
-
-Play chess against the calculator, or watch it play itself.
-
-![Chess screenshot](Screenshots/chess1.png) ![Chess screenshot2](Screenshots/chess2.png)
-
-**Features**
-- Three difficulty levels: Easy, Normal and Hard (the CPU looks 1, 2 or 3 moves ahead)
-- Play as White or Black (the board flips so your pieces are at the bottom), or pick Demo to watch CPU vs CPU
-- All the rules: castling, en passant and pawn promotion (always to a queen)
-- Detects check, checkmate and draws (stalemate, threefold repetition, the 50-move rule and insufficient material)
-- Undo on Easy and Normal
-- Score sheet at the end of the game listing every move in algebraic notation
-
-**Controls**
-- Arrow keys: move the cursor. Once a piece is selected, they jump between its legal squares
-- `[enter]`: select a piece, then move it
-- `[clear]`: unselect the piece
-- `[del]`: undo your last move (Easy and Normal only)
-- `[2nd]`: quit to the title screen
-- `[stat]`: show the score sheet after the game ends
-
-**Installation:** send `CHESS.py` and `CHESSM.8mp2` to the calculator, then run `CHESS` from the Python app. The game is compiled to bytecode with Python2Byte, so `CHESS.py` is only a small launcher that loads `CHESSM.8mp2`; it starts faster than the plain script.
-
-**Source:** the full program is in `Chess/raw files/CHESS.py`, which also runs on its own as a regular `.py`. The piece sprites are built into it in PNG2Sprite's bytes format; the PNGs in `Chess/raw files/images/` are the source images.
-
----
-
 ### Keyboard Codes
 
 > `Keyboard Codes/KEYCODES.py`
@@ -190,6 +160,65 @@ Classic brick-breaker. Move the paddle left and right to bounce the ball and cle
 
 **Source:** the full program is in `Breakout/raw files/BREAKOUT.py`, which also runs on its own as a regular `.py`. The brick sprites are built into it in PNG2Sprite's bytes format; the PNGs in `Breakout/raw files/images/` are the source images.
 
+---
 
+### Chess
 
+> `Chess/CHESS.py`
 
+Play chess against the calculator, or watch it play itself.
+
+![Chess screenshot](Screenshots/chess1.png) ![Chess screenshot2](Screenshots/chess2.png)
+
+**Features**
+- Three difficulty levels: Easy, Normal and Hard (the CPU looks 1, 2 or 3 moves ahead)
+- Play as White or Black (the board flips so your pieces are at the bottom), or pick Demo to watch CPU vs CPU
+- All the rules: castling, en passant and pawn promotion (always to a queen)
+- Detects check, checkmate and draws (stalemate, threefold repetition, the 50-move rule and insufficient material)
+- Undo on Easy and Normal
+- Score sheet at the end of the game listing every move in algebraic notation
+
+**Controls**
+- Arrow keys: move the cursor. Once a piece is selected, they jump between its legal squares
+- `[enter]`: select a piece, then move it
+- `[clear]`: unselect the piece
+- `[del]`: undo your last move (Easy and Normal only)
+- `[2nd]`: quit to the title screen
+- `[stat]`: show the score sheet after the game ends
+
+**Installation:** send `CHESS.py` and `CHESSM.8mp2` to the calculator, then run `CHESS` from the Python app. The game is compiled to bytecode with Python2Byte, so `CHESS.py` is only a small launcher that loads `CHESSM.8mp2`; it starts faster than the plain script.
+
+**Source:** the full program is in `Chess/raw files/CHESS.py`, which also runs on its own as a regular `.py`. The piece sprites are built into it in PNG2Sprite's bytes format; the PNGs in `Chess/raw files/images/` are the source images.
+
+---
+
+### SkiLibre
+
+> `SkiLibre/SKILIBRE.py`
+
+My version of the famous skiing game created by Chris Pirih and released with Microsoft Entertainment Pack 3 for Windows 3.0 in October 1991. Pick a course, dodge trees, rocks, stumps and snowboarders, and watch out for what's waiting past the finish line.
+
+![SkiLibre screenshot](Screenshots/skilibre1.png) ![SkiLibre screenshot2](Screenshots/skilibre2.png)
+
+**Features**
+- Three courses:
+  - Slalom (500 m): pass each gate on the side its arrow points to, as fast as you can
+  - Free-Style (800 m): earn style points by skiing off jumps and clearing obstacles; a crash costs 30 points
+  - Tree Slalom (600 m): a tighter gate course through thick trees
+- On the timed courses, each missed gate or crash adds 5 seconds
+- Jump ramps send you higher the faster you hit them
+- Best results are saved on the calculator in the list `SKIHS`
+
+**Controls**
+- `[left]` / `[right]`: turn (when standing sideways, press again to push off)
+- `[down]`: point straight downhill
+- `[up]`: jump
+- `[2nd]`: tap for a burst of speed
+- `[del]`: pause
+- `[enter]` or an arrow key: get up after a crash
+- `[up]` / `[down]` and `[enter]`: choose a course on the title screen
+- `[clear]`: back to the menu (quits from the menu)
+
+**Installation:** send `SKILIBRE.py`, `SKILIBRM.8mp2` and **all 41 `.8xv2` images** in `SkiLibre/images/` to the calculator, then run `SKILIBRE` from the Python app. Every image is required, since the game's graphics are not built into the program. The game is compiled to bytecode with Python2Byte, so `SKILIBRE.py` is only a small launcher that loads `SKILIBRM.8mp2`; it starts faster than the plain script.
+
+**Source:** the full source code is in `SkiLibre/raw files/SKILIBRE.py`, which also runs on its own as a regular `.py` (it still needs the 41 images). The images were made with PNG2Sprite's `--8xv2` mode; their PNGs are in `SkiLibre/raw files/images/`.

@@ -35,12 +35,12 @@ OPAQUE = True         # .8xv2 only. False = transparent background
                       #         (no erase needed, no flicker on a plain
                       #         background). command line: --opaque
 OPAQUE_BG = 0xFFFFFF  # background color used by OPAQUE
-TRIM = False          # True = crop each image to its visible pixels after
+TRIM = True           # True = crop each image to its visible pixels after
                       #         scaling (no empty margin rows/columns), so an
                       #         opaque sprite's box is exactly the sprite and
                       #         its bottom row can sit right on a ground line.
                       #         command line: --trim / --no-trim
-PAD = 16              # .8xv2 only. N > 0 = write each image as NAMEP with N
+PAD = 0               # .8xv2 only. N > 0 = write each image as NAMEP with N
                       #         columns of OPAQUE_BG added on its trailing
                       #         side, so a moving sprite paints over its own
                       #         trail. Turns on .8xv2 and opaque output, and
@@ -50,7 +50,7 @@ PAD_SIDE = "auto"     # where the padding goes: "left", "right", or "auto" =
                       #         from the last letter of the file name, ...R
                       #         (faces right) = left, ...L = right.
                       #         command line: --pad-side left
-PAD_PLAIN = True      # True = also write the plain copy, so NAMER.png makes
+PAD_PLAIN = False     # True = also write the plain copy, so NAMER.png makes
                       #         both NAMER and NAMERP. command line: --plain
 BYTES = True          # sprites.py only. False = each rectangle packed into an
                       #         int (lists of ints, as before)
