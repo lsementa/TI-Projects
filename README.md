@@ -222,3 +222,30 @@ My version of the famous skiing game created by Chris Pirih and released with Mi
 **Installation:** send `SKILIBRE.py`, `SKILIBRM.8mp2` and **all 41 `.8xv2` images** in `SkiLibre/images/` to the calculator, then run `SKILIBRE` from the Python app. Every image is required, since the game's graphics are not built into the program. The game is compiled to bytecode with Python2Byte, so `SKILIBRE.py` is only a small launcher that loads `SKILIBRM.8mp2`; it starts faster than the plain script.
 
 **Source:** the full source code is in `SkiLibre/raw files/SKILIBRE.py`, which also runs on its own as a regular `.py` (it still needs the 41 images). The images were made with PNG2Sprite's `--8xv2` mode; their PNGs are in `SkiLibre/raw files/images/`.
+
+---
+
+### Duck Hunt
+
+> `Duck Hunt/DUCKHUNT.py`
+
+My version of the classic duck-shooting game. Move the sight around and shoot the ducks before they fly away.
+
+![Duck Hunt screenshot](Screenshots/duckhunt1.png) ![Duck Hunt screenshot2](Screenshots/duckhunt2.png)
+
+**Features**
+- 10 ducks per round and 3 shots per wave. A wave's ducks fly away after 8 seconds or once your shots run out
+- Later rounds send 2, then 3 ducks per wave, and the ducks fly faster each round
+- Each duck is worth 500 points in round 1, plus 100 for each round after. Hit all 10 for a Perfect bonus
+- The sight has momentum: tap an arrow to nudge it, hold it to speed up, and alternate two arrows to move diagonally
+- The top score is saved on the calculator in the list `DHHS`
+
+**Controls**
+- Arrow keys: move the sight
+- `[2nd]`: shoot
+- `[del]`: pause
+- `[clear]`: quit
+
+**Installation:** send `DUCKHUNT.py`, `DUCKHNTM.8mp2` and **all 20 `.8xv2` images** in `Duck Hunt/images/` to the calculator, then run `DUCKHUNT` from the Python app. Every image is required, since the game's graphics are not built into the program. The game is compiled to bytecode with Python2Byte, so `DUCKHUNT.py` is only a small launcher that loads `DUCKHNTM.8mp2`.
+
+**Source:** the full source code is in `Duck Hunt/raw files/DUCKHUNT.py`, which also runs on its own as a regular `.py` (it still needs the 20 images). The images were made with PNG2Sprite's `--8xv2` mode; their PNGs are in `Duck Hunt/raw files/images/`.
