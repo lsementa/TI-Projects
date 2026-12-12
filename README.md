@@ -269,6 +269,6 @@ My version of the classic puzzle game first released by Nintendo in 1990. Steer 
 - `[up]` / `[down]`, `[left]` / `[right]` and `[enter]`: choose the level and speed on the title screen
 - `[clear]`: back to the title screen (quits from the title screen)
 
-**Installation:** send `DRMARIO.py`, `DRMARIOM.8mp2` and **all 30 `.8xv2` images** in `Dr. Mario/images/` to the calculator, then run `DRMARIO` from the Python app. Every image is required, since the game's graphics are not built into the program. The game is compiled to bytecode with Python2Byte, so `DRMARIO.py` is only a small launcher that loads `DRMARIOM.8mp2`.
+**Installation:** Use Install.html in the main directoy to install/uninstall OR manually send `DRMARIO.py`, `DRMARIOM.8mp2` and **all 30 `.8xv2` images** in `Dr. Mario/images/` to the calculator, then run `DRMARIO` from the Python app. Every image is required, since the game's graphics are not built into the program. The game is compiled to bytecode with Python2Byte, so `DRMARIO.py` is only a small launcher that loads `DRMARIOM.8mp2`.
 
 **Source:** the full source code is in `Dr. Mario/raw files/DRMARIO.py`, which also runs on its own as a regular `.py` (it still needs the 30 images). The images were made with PNG2Sprite's `--8xv2` mode; their PNGs are in `Dr. Mario/raw files/images/`.
