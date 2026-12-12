@@ -219,7 +219,7 @@ My version of the famous skiing game created by Chris Pirih and released with Mi
 - `[up]` / `[down]` and `[enter]`: choose a course on the title screen
 - `[clear]`: back to the menu (quits from the menu)
 
-**Installation:** send `SKILIBRE.py`, `SKILIBRM.8mp2` and **all 41 `.8xv2` images** in `SkiLibre/images/` to the calculator, then run `SKILIBRE` from the Python app. Every image is required, since the game's graphics are not built into the program. The game is compiled to bytecode with Python2Byte, so `SKILIBRE.py` is only a small launcher that loads `SKILIBRM.8mp2`; it starts faster than the plain script.
+**Installation:** Use Install.html in the main directoy to install/uninstall OR manually send `SKILIBRE.py`, `SKILIBRM.8mp2` and **all 41 `.8xv2` images** in `SkiLibre/images/` to the calculator, then run `SKILIBRE` from the Python app. Every image is required, since the game's graphics are not built into the program. The game is compiled to bytecode with Python2Byte, so `SKILIBRE.py` is only a small launcher that loads `SKILIBRM.8mp2`; it starts faster than the plain script.
 
 **Source:** the full source code is in `SkiLibre/raw files/SKILIBRE.py`, which also runs on its own as a regular `.py` (it still needs the 41 images). The images were made with PNG2Sprite's `--8xv2` mode; their PNGs are in `SkiLibre/raw files/images/`.
 
@@ -246,7 +246,7 @@ My version of the classic duck-shooting game. Move the sight around and shoot th
 - `[del]`: pause
 - `[clear]`: quit
 
-**Installation:** send `DUCKHUNT.py`, `DUCKHNTM.8mp2` and **all 20 `.8xv2` images** in `Duck Hunt/images/` to the calculator, then run `DUCKHUNT` from the Python app. Every image is required, since the game's graphics are not built into the program. The game is compiled to bytecode with Python2Byte, so `DUCKHUNT.py` is only a small launcher that loads `DUCKHNTM.8mp2`.
+**Installation:** Use Install.html in the main directoy to install/uninstall OR manually send `DUCKHUNT.py`, `DUCKHNTM.8mp2` and **all 20 `.8xv2` images** in `Duck Hunt/images/` to the calculator, then run `DUCKHUNT` from the Python app. Every image is required, since the game's graphics are not built into the program. The game is compiled to bytecode with Python2Byte, so `DUCKHUNT.py` is only a small launcher that loads `DUCKHNTM.8mp2`.
 
 **Source:** the full source code is in `Duck Hunt/raw files/DUCKHUNT.py`, which also runs on its own as a regular `.py` (it still needs the 20 images). The images were made with PNG2Sprite's `--8xv2` mode; their PNGs are in `Duck Hunt/raw files/images/`.
 

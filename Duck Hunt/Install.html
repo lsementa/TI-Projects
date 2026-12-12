@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duck Hunt Install</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #fff; --text: #1d2330; --muted: #667085;
+    --accent: #c8102e; --ok: #12805c; --err: #b42318; --border: #e2e5ea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151b; --card: #1b1f27; --text: #e7e9ee; --muted: #98a2b3;
+      --accent: #ff4d5e; --ok: #3ccf91; --err: #ff6b5e; --border: #2b313c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px; background: var(--bg); color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 600px; margin: 0 auto; display: grid; gap: 16px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 24px;
+  }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  p.sub { margin: 0 0 20px; color: var(--muted); }
+  .step { display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: start;
+          padding: 16px 0; border-top: 1px solid var(--border); }
+  .num { width: 28px; height: 28px; border-radius: 50%; background: var(--bg); border: 1px solid var(--border);
+         display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .hint { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  button, .filebtn {
+    font: inherit; font-weight: 600; padding: 10px 18px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--card); color: var(--text);
+    cursor: pointer; display: inline-block;
+  }
+  .filebtn input { display: none; }
+  .filebtn.disabled { opacity: .5; pointer-events: none; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .status { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
+  .status.ok .dot { background: var(--ok); }
+  .status.err .dot { background: var(--err); }
+  ul.files { list-style: none; margin: 12px 0 0; padding: 0; max-height: 260px; overflow: auto;
+             border: 1px solid var(--border); border-radius: 8px; }
+  ul.files:empty { display: none; }
+  ul.files li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 12px;
+                border-bottom: 1px solid var(--border); font: 13px ui-monospace, Consolas, monospace; }
+  ul.files li:last-child { border-bottom: 0; }
+  ul.files .st { color: var(--muted); white-space: nowrap; }
+  ul.files .st.ok { color: var(--ok); }
+  ul.files .st.err { color: var(--err); }
+  progress { width: 100%; margin-top: 12px; height: 10px; accent-color: var(--accent); }
+  pre {
+    margin: 0; padding: 12px; max-height: 240px; overflow: auto;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    font: 12px/1.45 ui-monospace, Consolas, monospace; white-space: pre-wrap;
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="card">
+    <h1>Duck Hunt for TI-84 Evo</h1>
+    <p class="sub">Plug in and wake the calculator, and close TI Connect. Works in Chrome or Edge.</p>
+
+    <div class="step">
+      <div class="num">1</div>
+      <div>
+        <div class="row">
+          <button id="connect" class="primary">Connect calculator</button>
+          <span id="status" class="status"><span class="dot"></span><span id="statusText">Not connected</span></span>
+        </div>
+        <div class="hint">Pick the TI-84 Evo serial port in the list that appears.</div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="num">2</div>
+      <div>
+        <label class="filebtn" id="folderBtn">Select the Duck Hunt folder<input id="pickFolder" type="file" webkitdirectory></label>
+        <div class="hint" id="folderHint">Uses the game files in the folder and its images folder.</div>
+        <ul id="fileList" class="files"></ul>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="num">3</div>
+      <div>
+        <div class="row">
+          <button id="install" class="primary" disabled>Install</button>
+          <button id="uninstall" disabled>Uninstall</button>
+        </div>
+        <progress id="progress" value="0" max="1" hidden></progress>
+      </div>
+    </div>
+  </div>
+
+  <pre id="log"></pre>
+</main>
+
+<script>
+const TI_VENDOR_ID = 0x0451, EVO_PRODUCT_ID = 0xE018;
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function log(msg) {
+  const t = new Date().toLocaleTimeString();
+  $("log").textContent += `[${t}] ${msg}\n`;
+  $("log").scrollTop = $("log").scrollHeight;
+}
+function setStatus(text, kind = "") {
+  $("statusText").textContent = text;
+  $("status").className = "status " + kind;
+}
+
+/* ---------- Serial link ---------- */
+class SerialLink {
+  constructor(port) { this.port = port; this.buf = []; this.waiters = []; this.closed = false; this.readLoop(); }
+  push(bytes) {
+    for (const b of bytes) this.buf.push(b);
+    const w = this.waiters; this.waiters = [];
+    w.forEach(f => f());
+  }
+  wait(ms) {
+    return new Promise(res => {
+      const done = () => { clearTimeout(t); res(); };
+      const t = setTimeout(() => { this.waiters = this.waiters.filter(f => f !== done); res(); }, ms);
+      this.waiters.push(done);
+    });
+  }
+  async drain(quietMs) {               // discard input until quietMs of silence
+    for (let i = 0; i < 50; i++) {
+      this.buf = [];
+      await sleep(quietMs);
+      if (!this.buf.length) break;
+    }
+    this.buf = [];
+  }
+  async readLoop() {
+    while (!this.closed && this.port.readable) {
+      this.reader = this.port.readable.getReader();
+      try {
+        for (;;) {
+          const { value, done } = await this.reader.read();
+          if (done) break;
+          if (value) this.push(value);
+        }
+      } catch (e) {
+        if (!this.closed) log(`Serial read error: ${e.message}`);
+      } finally { this.reader.releaseLock(); }
+    }
+  }
+  async write(bytes) {
+    const w = this.port.writable.getWriter();
+    try { await w.write(bytes); } finally { w.releaseLock(); }
+  }
+  async close() {
+    this.closed = true;
+    try { await this.reader?.cancel(); } catch {}
+    try { await this.port.setSignals({ dataTerminalReady: false, requestToSend: false }); } catch {}
+    try { await this.port.close(); } catch {}
+  }
+}
+
+let link = null;
+let busy = false;
+
+async function toggleConnect() {
+  if (link) return disconnect();
+  if (!("serial" in navigator)) return log("This browser can't use serial ports. Use Chrome or Edge on desktop.");
+  let port;
+  try {
+    port = await navigator.serial.requestPort({ filters: [{ usbVendorId: TI_VENDOR_ID, usbProductId: EVO_PRODUCT_ID }] });
+  } catch (e) { if (e.name !== "NotFoundError") log(`${e.name}: ${e.message}`); return; }
+  try {
+    await port.open({ baudRate: 115200, dataBits: 8, stopBits: 1, parity: "none", bufferSize: 65536 });
+    try { await port.setSignals({ dataTerminalReady: true, requestToSend: true }); }
+    catch (e) { log(`Couldn't set DTR/RTS (${e.message}), continuing`); }
+    link = new SerialLink(port);
+    log("Connected to the calculator.");
+    setStatus("Connected", "ok");
+    $("connect").textContent = "Disconnect";
+    $("connect").classList.remove("primary");
+  } catch (e) {
+    setStatus("Connection failed", "err");
+    log(`${e.name}: ${e.message}. Close any program using the calculator (TI Connect, a terminal) and try again.`);
+  }
+  updateButtons();
+}
+
+async function disconnect() {
+  if (busy) return;
+  if (link) { await link.close(); log("Disconnected."); }
+  link = null;
+  setStatus("Not connected");
+  $("connect").textContent = "Connect calculator";
+  $("connect").classList.add("primary");
+  updateButtons();
+}
+
+/* ---------- Kermit (protocol as used by TI Connect for the Evo) ---------- */
+const SOH = 0x01, CR = 0x0D;
+const tochar = v => v + 32;
+const SEND_INIT = Uint8Array.from([0x7e,0x30,0x20,0x40,0x2d,0x23,0x59,0x31,0x7e,0x2e,0x22,0x35,0x4d]);
+const MAX_CHUNK = 90;                  // encoded data bytes per D packet
+const REPLY_TIMEOUT = 15000;
+const ERRORS = { PM:"bad parameter", NP:"no port", NM:"not enough memory", FL:"flash error", IN:"invalid",
+  NC:"not found", NF:"not found", CN:"cancelled", TO:"timeout", DI:"disconnected",
+  UN:"unsupported request", NV:"version too new", VE:"variable already exists", DP:"invalid data",
+  BZ:"calculator busy", LB:"low battery", WT:"waiting for user" };
+
+const ascii = s => Array.from(s, c => c.charCodeAt(0));
+
+function check1(bytes) {
+  let s = 0;
+  for (const b of bytes) s = (s + b) & 0xFFFF;
+  return tochar((s + ((s & 0xC0) >> 6)) & 0x3F);
+}
+
+function buildPacket(seq, type, data) {
+  if (data.length + 3 <= 94) {         // short packet
+    const body = [tochar(data.length + 3), tochar(seq & 63), type.charCodeAt(0), ...data];
+    return Uint8Array.from([SOH, ...body, check1(body), CR]);
+  }
+  // long packet: LEN=0, extended length, header check, data, block check
+  const xl = data.length + 1;
+  const head = [tochar(0), tochar(seq & 63), type.charCodeAt(0), tochar(Math.floor(xl / 95)), tochar(xl % 95)];
+  const body = [...head, check1(head), ...data];
+  return Uint8Array.from([SOH, ...body, check1(body), CR]);
+}
+
+function encodeData(bytes, maxChunk = MAX_CHUNK) {   // control-quote with '#', no 8-bit prefix, no repeat counts
+  const chunks = [];
+  let cur = [];
+  for (const b of bytes) {
+    const lo = b & 0x7F;
+    const u = (lo < 0x20 || lo === 0x7F) ? [0x23, b ^ 0x40]
+            : (b === 0x23 || b === 0x7E) ? [0x23, b] : [b];
+    if (cur.length + u.length > maxChunk) { chunks.push(cur); cur = []; }
+    cur.push(...u);
+  }
+  if (cur.length) chunks.push(cur);
+  return chunks;
+}
+
+function fileAttributes(size) {
+  const digits = String(size);
+  return [...ascii('""B8'), 0x31, tochar(digits.length), ...ascii(digits), 0x40, 0x20];
+}
+
+// Pull one complete packet (SOH ... CR) out of the receive buffer.
+function takePacket(t) {
+  for (;;) {
+    const start = t.buf.indexOf(SOH);
+    if (start < 0) { t.buf = []; return null; }
+    const end = t.buf.indexOf(CR, start);
+    if (end < 0) { t.buf.splice(0, start); return null; }
+    const p = t.buf.slice(start + 1, end);
+    t.buf.splice(0, end + 1);
+    if (p.length < 4) continue;
+    const seq = p[1] - 32, type = String.fromCharCode(p[2]);
+    let data;
+    if (p[0] === 32) data = p.slice(6, -1);                       // long packet
+    else {
+      if (check1(p.slice(0, -1)) !== p[p.length - 1]) continue;   // bad checksum, drop
+      data = p.slice(3, -1);
+    }
+    return { seq, type, data };
+  }
+}
+
+async function readPacket(t, timeout) {
+  const deadline = Date.now() + timeout;
+  for (;;) {
+    const p = takePacket(t);
+    if (p) return p;
+    if (t.closed) throw new Error("connection closed");
+    const left = deadline - Date.now();
+    if (left <= 0) throw new Error("timed out waiting for the calculator");
+    await t.wait(Math.min(left, 500));
+  }
+}
+
+async function sendExpectAck(t, seq, type, data, stage) {
+  const pkt = buildPacket(seq, type, data);
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    await t.write(pkt);
+    for (;;) {
+      let r;
+      try { r = await readPacket(t, REPLY_TIMEOUT); }
+      catch (e) { throw new Error(`${e.message} (${stage})`); }
+      if (r.type === "Y" && r.seq === (seq & 63)) return r;
+      if (r.type === "E") {
+        const text = String.fromCharCode(...r.data), code = text.slice(0, 2);
+        const err = new Error(`${ERRORS[code] ? `${ERRORS[code]} (${text})` : text} (${stage})`);
+        err.code = code;
+        throw err;
+      }
+      if (r.type === "N") break;       // resend
+    }
+    await t.drain(80);
+  }
+  throw new Error(`calculator rejected the packet 3 times (${stage})`);
+}
+
+let loggedChunk = 0;
+
+// One Kermit "put" session: request URL + payload.
+async function kermitPut(t, url, contents, onProgress) {
+  await t.drain(40);
+  let seq = 0;
+  const init = await sendExpectAck(t, seq++, "S", SEND_INIT, "starting");
+  // Use long packets when the calculator's Send-Init reply allows them (TI Connect uses ~2000 bytes).
+  const d = init.data;
+  const maxLong = d.length > 12 ? (d[11] - 32) * 95 + (d[12] - 32) : 0;
+  const chunkSize = maxLong >= 100 ? Math.min(2000, maxLong - 9) : MAX_CHUNK;
+  if (chunkSize !== loggedChunk) { loggedChunk = chunkSize; log(`Calculator accepts ${maxLong || 94}-byte packets; sending ${chunkSize}-byte chunks.`); }
+  await sendExpectAck(t, seq++, "F", ascii(url), "opening variable");
+  await sendExpectAck(t, seq++, "A", fileAttributes(contents.length), "sending attributes");
+  const chunks = encodeData(contents, chunkSize);
+  for (let i = 0; i < chunks.length; i++) {
+    await sendExpectAck(t, seq++, "D", chunks[i], `data chunk ${i + 1}/${chunks.length}`);
+    onProgress?.((i + 1) / chunks.length);
+  }
+  await sendExpectAck(t, seq++, "Z", [], "saving");
+  await sendExpectAck(t, seq++, "B", [], "closing");
+  await t.drain(30);
+}
+
+/* ---------- Evo file containers (CBOR) ---------- */
+function cborDecode(bytes) {
+  let i = 0;
+  const BREAK = Symbol("break");
+  const len = info => {
+    if (info < 24) return info;
+    if (info === 24) return bytes[i++];
+    if (info === 25) { const v = (bytes[i] << 8) | bytes[i + 1]; i += 2; return v; }
+    if (info === 26) { const v = ((bytes[i] << 24) >>> 0) + (bytes[i + 1] << 16) + (bytes[i + 2] << 8) + bytes[i + 3]; i += 4; return v; }
+    if (info === 31) return -1;
+    throw new Error("unsupported CBOR length");
+  };
+  const item = () => {
+    const b = bytes[i++];
+    if (b === 0xFF) return BREAK;
+    const major = b >> 5, n = len(b & 31);
+    switch (major) {
+      case 0: return n;
+      case 2: { const v = bytes.slice(i, i + n); i += n; return v; }
+      case 3: { const v = new TextDecoder().decode(bytes.slice(i, i + n)); i += n; return v; }
+      case 5: {
+        const m = {};
+        for (let k = 0; n < 0 || k < n; k++) {
+          const key = item(); if (key === BREAK) break;
+          m[key] = item();
+        }
+        return m;
+      }
+      default: throw new Error(`unsupported CBOR type ${major}`);
+    }
+  };
+  return item();
+}
+
+function cborHead(major, n) {
+  const m = major << 5;
+  if (n < 24) return [m | n];
+  if (n < 0x100) return [m | 24, n];
+  if (n < 0x10000) return [m | 25, n >> 8, n & 255];
+  return [m | 26, (n >>> 24) & 255, (n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+const cborText = s => { const b = ascii(s); return [...cborHead(3, b.length), ...b]; };
+const cborBytes = b => [...cborHead(2, b.length), ...b];
+const u32le = n => [n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >>> 24) & 255];
+
+// Wrap a Python source file in the Evo's type-15 container.
+function pythonContainer(name, source) {
+  const program = [...u32le(0x113), ...u32le(source.length + name.length + 18),
+                   ...u32le(name.length), ...ascii(name),
+                   0, source.length & 255, (source.length >> 8) & 255, (source.length >> 16) & 255, 2,
+                   ...source, 0];
+  const tokenName = [];
+  for (const c of name) tokenName.push(c.charCodeAt(0) - 65, 0xE8);
+  return Uint8Array.from([0xBF, ...cborText("metaData"),
+    0xBF, ...cborText("type"), ...cborHead(0, 15), ...cborText("version"), ...cborHead(0, 1),
+          ...cborText("name"), ...cborBytes(tokenName), 0xFF,
+    ...cborText("version"), ...cborHead(0, 1),
+    ...cborText("size"), ...cborHead(0, program.length),
+    ...cborText("data"), ...cborBytes(program), 0xFF]);
+}
+
+// Turn a file into {name, type, archive, tokens, contents} ready to send.
+function prepare(fileName, bytes) {
+  if (/\.py$/i.test(fileName)) {
+    const name = fileName.replace(/\.py$/i, "").toUpperCase();
+    if (!/^[A-Z]{1,8}$/.test(name)) throw new Error("Python file names must be 1-8 letters");
+    if (bytes.length > 0xFFFFFF) throw new Error("Python file too large");
+    return { name, type: 15, archive: false, contents: pythonContainer(name, bytes),
+             tokens: Array.from(name, c => 0xE800 + c.charCodeAt(0) - 65) };
+  }
+  const meta = cborDecode(bytes)?.metaData;
+  if (!meta || meta.type === undefined || !meta.name) throw new Error("not an Evo file");
+  const tokens = [];
+  for (let k = 0; k + 1 < meta.name.length; k += 2) {
+    const w = meta.name[k] | (meta.name[k + 1] << 8);
+    if (w === 0) break;
+    tokens.push(w);
+  }
+  const name = tokens.map(w => w >= 0xE800 ? String.fromCharCode(65 + w - 0xE800)
+                           : w >= 0xE401 && w <= 0xE40A ? String.fromCharCode(48 + w - 0xE401) : "?").join("");
+  return { name, type: meta.type, archive: !!((meta.flags || 0) & 1), contents: bytes, tokens };
+}
+
+const wireName = f => encodeURIComponent(String.fromCharCode(...f.tokens));
+// TI Connect sends Evo files with no name/type in the request; the calculator reads
+// them from the file's metaData (adding them makes modules fail with PM).
+// Python files we package ourselves keep the explicit form, which is known to work.
+const installUrl = (f, archive, policy = 1) => f.type === 15
+  ? `hh01/xfr/var?name=${wireName(f)}&type=${f.type}&memtarget=${archive ? 1 : 0}&policy=${policy}`
+  : `hh01/xfr/var?&memtarget=${archive ? 1 : 0}&policy=${policy}`;
+const deleteUrl = f => `hh01/del/var?name=${wireName(f)}&type=${f.type}`;
+
+/* ---------- Folder ---------- */
+let files = [];   // {label, prep, el, st}
+
+async function pickFolder(list) {
+  files = [];
+  const found = [];
+  for (const f of list) {
+    const parts = (f.webkitRelativePath || f.name).split("/");
+    const inRoot = parts.length === 2;
+    const inImages = parts.length === 3 && parts[1].toLowerCase() === "images";
+    if (!(inRoot || inImages) || !/\.(8xv2|8mp2|8xp2|py)$/i.test(f.name)) continue;
+    found.push(f);
+  }
+  for (const f of found) {
+    const li = document.createElement("li");
+    li.innerHTML = `<span></span><span class="st"></span>`;
+    const q = { label: f.name, el: li, st: li.lastChild, prep: null };
+    try {
+      q.prep = prepare(f.name, new Uint8Array(await f.arrayBuffer()));
+      li.firstChild.textContent = f.name;
+      setFileStatus(q, sizeText(q.prep.contents.length));
+    } catch (e) {
+      li.firstChild.textContent = f.name;
+      setFileStatus(q, `skipped: ${e.message}`, "err");
+    }
+    files.push(q);
+  }
+  // module and images first, Python launcher last
+  const rank = q => q.prep?.type === 15 ? 2 : q.prep?.type === 18 ? 0 : 1;
+  files.sort((a, b) => rank(a) - rank(b) || a.label.localeCompare(b.label));
+  $("fileList").replaceChildren(...files.map(q => q.el));
+
+  const n = files.filter(q => q.prep).length;
+  const folder = list[0]?.webkitRelativePath.split("/")[0] || "folder";
+  $("folderHint").textContent = n ? `${folder}: ${n} file${n === 1 ? "" : "s"} ready` : `No game files found in ${folder}.`;
+  log(`Loaded ${n} file(s) from ${folder}.`);
+  updateButtons();
+}
+
+const sizeText = n => n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1)} KB`;
+function setFileStatus(q, text, kind = "") { q.st.textContent = text; q.st.className = "st " + kind; }
+
+function updateButtons() {
+  const ready = link && !busy && files.some(q => q.prep);
+  $("install").disabled = $("uninstall").disabled = !ready;
+  $("connect").disabled = busy;
+  $("folderBtn").classList.toggle("disabled", busy);
+}
+
+/* ---------- Install / Uninstall ---------- */
+async function run(action) {
+  if (!link || busy) return;
+  const items = files.filter(q => q.prep);
+  if (action === "uninstall" && !confirm(`Remove ${items.length} Duck Hunt file(s) from the calculator?`)) return;
+  busy = true; updateButtons();
+  $("progress").hidden = false; $("progress").value = 0;
+  const weight = q => action === "install" ? q.prep.contents.length : 1;
+  const total = items.reduce((s, q) => s + weight(q), 0);
+  let done = 0, ok = 0;
+  log(action === "install" ? `Installing ${items.length} file(s)…` : `Uninstalling ${items.length} file(s)…`);
+
+  for (const q of items) {
+    const f = q.prep;
+    setFileStatus(q, action === "install" ? "sending…" : "removing…");
+    try {
+      if (action === "install") {
+        const progress = frac => { $("progress").value = (done + frac * weight(q)) / total; };
+        // Fallbacks when the calculator refuses: some types (modules) can't be
+        // overwritten in place, so remove the old copy and resend; then try the
+        // other memory (RAM <-> Archive).
+        const archive = f.archive;   // from the file's flags: modules and images go to Archive
+        await kermitPut(link, installUrl(f, archive), f.contents, progress);
+        setFileStatus(q, archive ? "installed (Archive)" : "installed (RAM)", "ok");
+      } else {
+        try {
+          await kermitPut(link, deleteUrl(f), [0]);
+          setFileStatus(q, "removed", "ok");
+        } catch (e) {
+          if (e.code !== "NF" && e.code !== "NC") throw e;
+          setFileStatus(q, "not on calculator", "ok");
+        }
+      }
+      ok++;
+    } catch (e) {
+      setFileStatus(q, "failed", "err");
+      log(`${f.name}: FAILED: ${e.message}`);
+      if (/timed out|closed/.test(e.message)) {
+        log("The calculator stopped answering. Make sure it's on and awake, then try again.");
+        break;
+      }
+      await link.drain(200);
+    }
+    done += weight(q);
+    $("progress").value = done / total;
+  }
+  log(`${action === "install" ? "Install" : "Uninstall"} finished: ${ok}/${items.length} file(s).`);
+  busy = false; updateButtons();
+}
+
+/* ---------- Wiring ---------- */
+$("connect").addEventListener("click", toggleConnect);
+$("pickFolder").addEventListener("change", e => { pickFolder(e.target.files); e.target.value = ""; });
+$("install").addEventListener("click", () => run("install"));
+$("uninstall").addEventListener("click", () => run("uninstall"));
+
+if ("serial" in navigator) {
+  navigator.serial.addEventListener("disconnect", e => {
+    if (link && e.target === link.port) { log("Calculator unplugged."); busy = false; disconnect(); }
+  });
+} else {
+  log("This browser can't use serial ports. Use Chrome or Edge on desktop.");
+}
+</script>
+</body>
+</html>
