@@ -249,3 +249,26 @@ My version of the classic duck-shooting game. Move the sight around and shoot th
 **Installation:** send `DUCKHUNT.py`, `DUCKHNTM.8mp2` and **all 20 `.8xv2` images** in `Duck Hunt/images/` to the calculator, then run `DUCKHUNT` from the Python app. Every image is required, since the game's graphics are not built into the program. The game is compiled to bytecode with Python2Byte, so `DUCKHUNT.py` is only a small launcher that loads `DUCKHNTM.8mp2`.
 
 **Source:** the full source code is in `Duck Hunt/raw files/DUCKHUNT.py`, which also runs on its own as a regular `.py` (it still needs the 20 images). The images were made with PNG2Sprite's `--8xv2` mode; their PNGs are in `Duck Hunt/raw files/images/`.
+
+---
+
+### Dr. Mario
+
+> `Dr. Mario/DRMARIO.py`
+
+My version of the classic puzzle game first released by Nintendo in 1990. Steer and rotate the two-color capsules as they fall into the bottle. Line up 4 or more of the same color, across or down, to clear them, and clear every virus to finish the stage.
+
+![Dr. Mario screenshot](Screenshots/drmario1.png) ![Dr. Mario screenshot2](Screenshots/drmario2.png)
+
+**Controls**
+- `[left]` / `[right]`: move the capsule
+- `[2nd]`: rotate clockwise
+- `[mode]`: rotate counterclockwise
+- `[down]`: drop faster (tap for one row, hold to speed up)
+- `[del]`: pause
+- `[up]` / `[down]`, `[left]` / `[right]` and `[enter]`: choose the level and speed on the title screen
+- `[clear]`: back to the title screen (quits from the title screen)
+
+**Installation:** send `DRMARIO.py`, `DRMARIOM.8mp2` and **all 30 `.8xv2` images** in `Dr. Mario/images/` to the calculator, then run `DRMARIO` from the Python app. Every image is required, since the game's graphics are not built into the program. The game is compiled to bytecode with Python2Byte, so `DRMARIO.py` is only a small launcher that loads `DRMARIOM.8mp2`.
+
+**Source:** the full source code is in `Dr. Mario/raw files/DRMARIO.py`, which also runs on its own as a regular `.py` (it still needs the 30 images). The images were made with PNG2Sprite's `--8xv2` mode; their PNGs are in `Dr. Mario/raw files/images/`.
